@@ -15,8 +15,30 @@ if (!supabaseUrl || !supabaseAnonKey) {
   console.error("ERRO CRÍTICO: Variáveis do Supabase não encontradas no ambiente. Verifique o Configurações > Environment Variables no Vercel.");
 }
 
-export const supabase = (supabaseUrl && supabaseAnonKey) 
+// O navegador não impõe tempo limite ao fetch: se o Supabase ficar sem responder
+// (ex.: projeto pausado/reiniciando), login e consultas ficariam carregando para sempre.
+// Aplicamos um limite apenas às rotas de Auth e REST (uploads de Storage ficam livres).
+const REQUEST_TIMEOUT_MS = 20000;
+
+const fetchWithTimeout = (input, init = {}) => {
+  const url = typeof input === 'string' ? input : input?.url || '';
+  if (!/\/(auth|rest)\/v1\//.test(url)) return fetch(input, init);
+
+  const controller = new AbortController();
+  const timer = setTimeout(
+    () => controller.abort(new DOMException('Tempo limite de conexão com o servidor atingido.', 'TimeoutError')),
+    REQUEST_TIMEOUT_MS
+  );
+  if (init.signal) {
+    if (init.signal.aborted) controller.abort(init.signal.reason);
+    else init.signal.addEventListener('abort', () => controller.abort(init.signal.reason), { once: true });
+  }
+  return fetch(input, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
+};
+
+export const supabase = (supabaseUrl && supabaseAnonKey)
   ? createClient(supabaseUrl, supabaseAnonKey, {
+      global: { fetch: fetchWithTimeout },
       auth: {
         autoRefreshToken: true,
         persistSession: true,

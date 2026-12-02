@@ -128,6 +128,12 @@ function App() {
       }, 10000);
     } else {
       setCrmData({ condominios: [], ocorrencias: [], funcionarios: [] });
+      // O filtro de condomínio fica salvo no localStorage do navegador. Se outro usuário
+      // (sem integração CRM) logar no mesmo navegador, o seletor fica oculto no TopBar
+      // mas o filtro continuaria ativo, escondendo todas as tarefas do Kanban.
+      if (currentCompany && currentUser) {
+        setSelectedCondominioId(null);
+      }
     }
 
     return () => {

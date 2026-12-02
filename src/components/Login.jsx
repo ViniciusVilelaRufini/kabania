@@ -10,6 +10,22 @@ const errorMap = {
   'Error sending confirmation email': 'Erro ao enviar email de confirmação. O servidor de emails do Supabase atingiu o limite. Tente usar o Login com Google.'
 };
 
+// Erros de infraestrutura (servidor fora do ar, 5xx, timeout, resposta não-JSON do proxy)
+// não devem aparecer como "senha incorreta" nem como "{}".
+const SERVER_DOWN_MSG = 'Servidor de autenticação indisponível no momento. Tente novamente em alguns minutos.';
+const isServerError = (error) =>
+  !error?.status ||
+  error.status >= 500 ||
+  ['AuthRetryableFetchError', 'AuthUnknownError'].includes(error.name) ||
+  !error.message ||
+  error.message === '{}';
+
+const getAuthErrorMessage = (error, fallback) => {
+  if (errorMap[error?.code]) return errorMap[error.code];
+  if (isServerError(error)) return SERVER_DOWN_MSG;
+  return fallback ?? error.message;
+};
+
 export default function Login({ onLogin, isLoading: externalLoading }) {
   const [isRegistering, setIsRegistering] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
@@ -56,7 +72,7 @@ export default function Login({ onLogin, isLoading: externalLoading }) {
           });
           
           if (authError) {
-            setErrorMsg(errorMap[authError.code] || authError.message);
+            setErrorMsg(getAuthErrorMessage(authError));
             return;
           }
 
@@ -85,14 +101,16 @@ export default function Login({ onLogin, isLoading: externalLoading }) {
           });
 
           if (error) {
-            setErrorMsg(errorMap[error.code] || 'Email ou senha incorretos.');
+            setErrorMsg(getAuthErrorMessage(error, 'Email ou senha incorretos.'));
           } else {
             await onLogin(email);
           }
         }
       } catch (err) {
         console.error("Auth Exception:", err);
-        setErrorMsg('Ocorreu um erro inesperado durante a autenticação.');
+        setErrorMsg(err?.message?.includes('Tempo limite')
+          ? SERVER_DOWN_MSG
+          : 'Ocorreu um erro inesperado durante a autenticação.');
       } finally {
         setIsLoading(false);
       }

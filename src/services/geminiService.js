@@ -1,11 +1,10 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { getGeminiModel } from './geminiModel';
 import { supabase } from '../supabaseClient';
 
 const API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
 if (!API_KEY) {
   console.error("ERRO: VITE_GEMINI_API_KEY não encontrada no arquivo .env");
 }
-const genAI = new GoogleGenerativeAI(API_KEY);
 
 // Basic in-memory cache for authorized tags to speed up IA requests
 const tagsCache = {
@@ -120,7 +119,7 @@ export async function processTaskWithAI(taskDescription, companyId, isConcise = 
     }
 
     try {
-      const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+      const model = getGeminiModel();
       
       const formattedTags = authorizedItems.length > 0
         ? `BASE DE CONHECIMENTO AUTORIZADA (Temas, Tags e Instruções):\n${authorizedItems.map(item => `Tema: ${item.title}\nTags: ${(item.tags || []).join(', ')}\nInstruções/Resolução: ${item.description}`).join('\n\n')}`
@@ -219,7 +218,7 @@ Resposta curta:`;
 
 export async function analyzeProductivity(data, companyName = "Empresa", companyId = null, hub = 'corporativo') {
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+    const model = getGeminiModel();
     const authorizedTags = companyId ? await getAuthorizedTags(companyId, hub) : '';
 
     const prompt = `Você é um consultor executivo de performance para a empresa ${companyName}.
@@ -246,7 +245,7 @@ export async function analyzeProductivity(data, companyName = "Empresa", company
 
 export async function generateWeeklySummary(data, companyName = "Empresa", companyId = null, hub = 'corporativo') {
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+    const model = getGeminiModel();
     const authorizedTags = companyId ? await getAuthorizedTags(companyId, hub) : '';
 
     const prompt = `Gere um Resumo Executivo Semanal personalizado para ${companyName} baseado nestas atividades:
@@ -269,7 +268,7 @@ export async function generateWeeklySummary(data, companyName = "Empresa", compa
 
 export async function generateOperationFeedSummary(notifications, companyName = "Empresa") {
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+    const model = getGeminiModel();
     const prompt = `Você é a IA assistente do Centro de Comando da operação da empresa ${companyName}.
     Aqui estão os eventos recentes:
     ${JSON.stringify(notifications)}
@@ -287,7 +286,7 @@ export async function generateOperationFeedSummary(notifications, companyName = 
 
 export async function suggestPrioritization(tasks, companyName = "Empresa", companyId = null, hub = 'corporativo') {
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+    const model = getGeminiModel();
     const authorizedTags = companyId ? await getAuthorizedTags(companyId, hub) : '';
 
     const prompt = `Como consultor da ${companyName}, qual deve ser a prioridade #1 deste usuário hoje?
@@ -306,7 +305,7 @@ export async function suggestPrioritization(tasks, companyName = "Empresa", comp
 
 export async function detectBottlenecks(kanbanData, companyName = "Empresa", companyId = null, hub = 'corporativo') {
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+    const model = getGeminiModel();
     const authorizedTags = companyId ? await getAuthorizedTags(companyId, hub) : '';
 
     const prompt = `Identifique 2 gargalos críticos no Kanban da ${companyName} e sugira a solução imediata:
@@ -330,7 +329,7 @@ export async function detectBottlenecks(kanbanData, companyName = "Empresa", com
 
 export async function predictDemand(activities, companyName = "Empresa", companyId = null, hub = 'operacional') {
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+    const model = getGeminiModel();
     const authorizedTags = companyId ? await getAuthorizedTags(companyId, hub) : '';
 
     // Simplificar os dados contextuais para os últimos 30 dias se possível
@@ -364,7 +363,7 @@ export async function predictDemand(activities, companyName = "Empresa", company
 
 export async function analyzeServiceRequest(description, companyId) {
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+    const model = getGeminiModel();
     const authorizedTags = await getAuthorizedTags(companyId, 'operacional');
 
     const prompt = `Você é um assistente de triagem inteligente para uma plataforma de gestão de serviços.
@@ -416,7 +415,7 @@ export async function analyzeServiceRequest(description, companyId) {
 
 export async function checkActivityDuplicates(description, existingActivities) {
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+    const model = getGeminiModel();
     
     // Send only relevant data to minimize tokens
     const context = existingActivities.slice(0, 10).map(a => ({
@@ -455,7 +454,7 @@ export async function checkActivityDuplicates(description, existingActivities) {
 
 export async function processKnowledgeFile(extractedText, existingKnowledge = []) {
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+    const model = getGeminiModel();
     
     // Prepare comparison context (titles and tags only)
     const context = existingKnowledge.map(k => ({
@@ -519,7 +518,7 @@ export async function processKnowledgeRow(rowData, existingKnowledge = []) {
   }
 
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+    const model = getGeminiModel();
     
     // Prepare comparison context
     const context = existingKnowledge.slice(0, 50).map(k => ({
@@ -607,7 +606,7 @@ export async function processKnowledgeRow(rowData, existingKnowledge = []) {
 
 export async function analyzeCompanyPerformance(metrics, companyId) {
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+    const model = getGeminiModel();
     const authorizedTags = await getAuthorizedTags(companyId, 'corporativo');
 
     const prompt = `Você é um gestor de operações sênior. Analise as métricas de desempenho da empresa:
@@ -633,7 +632,7 @@ export async function analyzeCompanyPerformance(metrics, companyId) {
 
 export async function suggestShiftAssignments(shift, availableEmployees, companyName = "Empresa") {
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+    const model = getGeminiModel();
     
     const context = {
       shift: {
@@ -689,7 +688,7 @@ export async function suggestShiftAssignments(shift, availableEmployees, company
 
 export async function generateShiftInsights(shifts, employees, companyName = "Empresa") {
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+    const model = getGeminiModel();
     
     const context = {
       totalShifts: shifts.length,
@@ -721,7 +720,7 @@ export async function generateShiftInsights(shifts, employees, companyName = "Em
 // ──────────────────────────────────────────────────────────────────
 export async function getRelatedArticles(currentArticle, allArticles) {
   try {
-    const model = genAI.getGenerativeModel({ model: 'gemini-flash-latest' });
+    const model = getGeminiModel();
     const candidates = allArticles
       .filter(a => a.id !== currentArticle.id)
       .map(a => ({ id: a.id, title: a.title, tags: a.tags || [], section: a.section }));
@@ -760,7 +759,7 @@ Formato exato: ["id1", "id2", "id3"]`;
 // ──────────────────────────────────────────────────────────────────
 export async function estimateCardEffort(title, description) {
   try {
-    const model = genAI.getGenerativeModel({ model: 'gemini-flash-latest' });
+    const model = getGeminiModel();
     const prompt = `Você é um especialista em gestão ágil de projetos.
 
 Tarefa Kanban:
@@ -795,7 +794,7 @@ Regras de complexidade:
 export async function suggestEmailTags(subject, body, companyId) {
   return withRetry(async () => {
     try {
-      const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
+      const model = getGeminiModel();
       const authorizedTags = await getAuthorizedTags(companyId);
 
       const prompt = `Você é um assistente de inteligência artificial especializado na classificação e triagem de e-mails corporativos.

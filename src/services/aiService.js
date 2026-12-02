@@ -2,12 +2,11 @@
  * aiService.js — Centralized AI wrapper for the Kabania platform.
  * All AI calls should go through here so usage is tracked uniformly.
  */
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import { logUsage } from './aiUsageService';
+import { getGeminiModel, GEMINI_MODELS } from './geminiModel';
 
 const API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
-const genAI = new GoogleGenerativeAI(API_KEY || '');
-const MODEL_NAME = 'gemini-flash-latest';
+const MODEL_NAME = GEMINI_MODELS[0];
 
 /**
  * Calls Gemini with a plain-text prompt and returns the response text.
@@ -20,7 +19,7 @@ const MODEL_NAME = 'gemini-flash-latest';
 export async function generateText(prompt, feature = 'generic') {
   if (!API_KEY) throw new Error('VITE_GEMINI_API_KEY não configurada.');
 
-  const model = genAI.getGenerativeModel({ model: MODEL_NAME });
+  const model = getGeminiModel();
   const result = await model.generateContent(prompt);
   const text = result.response.text();
 
